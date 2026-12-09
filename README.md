@@ -610,3 +610,4 @@ Erreurs :
 | Aucune ingestion ou base vide | 503 |
 
 Calibrage du seuil : le meilleur score d'une question du corpus était de **0.xx**, celui d'une question hors corpus de **0.xx** ; le seuil retenu est **0.xx**. Il sera recalibré avec le jeu de test lors de l'évaluation (séance 5).# rag_assistant_scolaire
+# rag_assistant_scolaire
