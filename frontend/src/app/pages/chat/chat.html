@@ -1,0 +1,78 @@
+<!-- frontend/src/app/pages/chat/chat.html — écran Conversation (Fatima Zahra) -->
+<div class="disposition">
+<section class="conversation">
+<!-- Réglages : top_k et filtre par type -->
+<div class="reglages">
+    <label>top_k
+    <input type="number" min="1" max="20" [(ngModel)]="topK" />
+    </label>
+    <label>Type
+    <select [(ngModel)]="type">
+        <option [ngValue]="null">Tous les documents</option>
+        @for (t of types(); track t) { <option [ngValue]="t">{{ t }}</option> }
+    </select>
+    </label>
+    @if (echanges().length) {
+    <!-- → vide l'historique : les questions suivantes repartent de zéro -->
+    <button type="button" class="nouvelle" [disabled]="enCours()" (click)="nouvelleConversation()">+ Nouvelle conversation</button>
+    }
+</div>
+
+<!-- Historique de la session : seule zone qui défile ; #historique permet d'y descendre automatiquement -->
+<div class="historique" #historique>
+    @if (echanges().length === 0) {
+    <p class="aide">Posez une question sur le règlement, les stages, la mobilité, le calendrier…<br />ou choisissez un exemple ci-dessous.</p>
+    }
+    @for (e of echanges(); track $index; let i = $index) {
+    <div class="bulle question">{{ e.question }}</div>
+    @if (e.erreur) {
+        <div class="bulle erreur">{{ e.erreur }}</div>                 <!-- → erreur 422 / 502 / 503 -->
+    } @else if (e.reponse) {
+        <!-- → « refus » : style distinct quand la réponse n'est pas dans le corpus -->
+        <div class="bulle reponse" [class.refus]="!e.reponse.found">
+        @for (m of e.morceaux; track $index) {
+            @if (m.citations) {
+            @for (n of m.citations; track n) {
+                <!-- → citation cliquable ; désactivée (en rouge) si elle ne correspond à aucun fragment -->
+                <button class="citation" [disabled]="e.reponse.invalid_citations.includes(n)" (click)="choisirSource(i, n)">[{{ n }}]</button>
+            }
+            } @else if (m.gras) {
+            <strong>{{ m.texte }}</strong>
+            } @else {
+            <span>{{ m.texte }}</span>
+            }
+        }
+        <div class="details">
+            {{ e.reponse.latency_ms }} ms
+            @if (e.reponse.invalid_citations.length) {
+            · citations invalides : {{ e.reponse.invalid_citations.join(', ') }}
+            }
+            @if (questionComprise(e); as comprise) {
+            <!-- → comment l'assistant a compris une question mal écrite ou une question de suivi -->
+            <span class="comprise">Question comprise : {{ comprise }}</span>
+            }
+        </div>
+        </div>
+    } @else {
+        <div class="chargement">Recherche dans les documents…</div>     <!-- → indicateur de chargement -->
+    }
+    }
+</div>
+
+<!-- Questions d'exemple : une rangée qui défile, juste au-dessus de la saisie -->
+<div class="exemples" aria-label="Questions d'exemple" (wheel)="defilerExemples($event)">
+    @for (q of exemples; track q) {
+    <!-- → un clic envoie la question ; désactivé pendant qu'une réponse est attendue -->
+    <button type="button" class="puce" [disabled]="enCours()" (click)="poserExemple(q)">{{ q }}</button>
+    }
+</div>
+
+<!-- Saisie -->
+<form class="saisie" (ngSubmit)="envoyer()">
+    <input name="question" [(ngModel)]="question" placeholder="Votre question…" [disabled]="enCours()" />
+    <button type="submit" [disabled]="enCours() || !question.trim()">Envoyer</button>  <!-- → désactivé pendant l'appel -->
+</form>
+</section>
+
+<app-sources [sources]="sourcesAffichees()" [selection]="selection()" />
+</div>
